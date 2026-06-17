@@ -1,0 +1,6 @@
+psychopy
+pygame
+numpy
+Pillow
+flask
+moviepy

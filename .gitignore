@@ -1,0 +1,17 @@
+# Portable Python runtime (auto-created by setup.bat)
+runtime/
+
+# Python build artifacts
+__pycache__/
+*.pyc
+
+# Participant output
+Data Files/
+
+# Runtime log (overwritten each run by RunExperiment.bat)
+experiment_log.txt
+
+# Local tooling / editor / OS metadata
+.claude/
+.vscode/
+desktop.ini

@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dual Probe Task &ndash; Settings</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f0f2f5; color: #1a1a2e; padding: 2rem 1rem;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+
+        /* two-column layout: settings left, live graphics right */
+        .layout { display: flex; gap: 1.4rem; align-items: flex-start; }
+        .col-left { flex: 1 1 0; min-width: 0; }
+        .col-right {
+            flex: 0 0 600px; position: sticky; top: 1rem;
+            align-self: flex-start; max-height: calc(100vh - 2rem); overflow-y: auto;
+        }
+        @media (max-width: 1280px) {
+            .layout { flex-direction: column; }
+            .col-right {
+                position: static; flex-basis: auto; width: 100%;
+                max-height: none; overflow-y: visible;
+            }
+        }
+
+        h1 { text-align: center; font-size: 1.8rem; margin-bottom: .3rem; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 1.8rem; }
+
+        /* flash messages */
+        .flash { padding: .7rem 1rem; border-radius: 8px; margin-bottom: .8rem; font-size: .95rem; }
+        .flash.success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flash.error   { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        /* practice-folder validation banner */
+        .practice-warn {
+            padding: .8rem 1rem; border-radius: 8px; margin-bottom: 1rem;
+            font-size: .92rem; line-height: 1.45;
+            background: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+        }
+
+        /* error modal (blocks running until acknowledged) */
+        .err-modal-backdrop {
+            display: none; position: fixed; inset: 0; z-index: 1000;
+            background: rgba(0,0,0,.5);
+            align-items: center; justify-content: center;
+        }
+        .err-modal-backdrop.show { display: flex; }
+        .err-modal {
+            background: #fff; max-width: 560px; width: 90%;
+            padding: 1.6rem 1.8rem; border-radius: 12px;
+            box-shadow: 0 12px 48px rgba(0,0,0,.35);
+            max-height: 80vh; overflow-y: auto;
+        }
+        .err-modal h2 { margin: 0 0 .4rem; color: #721c24; }
+        .err-modal p  { margin: 0 0 .8rem; color: #333; }
+        .err-modal ul { margin: 0 0 1.3rem; padding-left: 1.2rem; }
+        .err-modal li {
+            color: #721c24; margin-bottom: .55rem; line-height: 1.35;
+            background: #f8d7da; border: 1px solid #f5c6cb;
+            border-radius: 6px; padding: .5rem .7rem; list-style: none;
+        }
+        .err-modal .err-modal-ok { width: 100%; }
+
+        /* section cards */
+        .section {
+            background: #fff; border-radius: 12px; padding: 1.5rem;
+            margin-bottom: 1.4rem; box-shadow: 0 1px 3px rgba(0,0,0,.1);
+        }
+        .section h2 {
+            font-size: 1.15rem; margin-bottom: 1rem;
+            padding-bottom: .45rem; border-bottom: 2px solid #e8e8e8; color: #16213e;
+        }
+
+        /* fields */
+        .field { margin-bottom: 1.2rem; }
+        .field:last-child { margin-bottom: 0; }
+        .field label { display: block; font-weight: 600; margin-bottom: .2rem; }
+        .field .help  { font-size: .84rem; color: #666; margin-bottom: .45rem; line-height: 1.4; }
+        .field .example {
+            font-size: .8rem; color: #3a6ea5; background: #f0f6ff;
+            border-left: 3px solid #4a90d9; border-radius: 0 6px 6px 0;
+            padding: .35rem .6rem; margin-bottom: .5rem; line-height: 1.4;
+        }
+        .field .example b { color: #16213e; }
+
+        .field input[type="text"],
+        .field input[type="number"],
+        .field select,
+        .field textarea {
+            width: 100%; padding: .5rem .75rem;
+            border: 1px solid #ccc; border-radius: 6px;
+            font-size: .95rem; font-family: inherit;
+            transition: border-color .2s;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            outline: none; border-color: #4a90d9;
+            box-shadow: 0 0 0 3px rgba(74,144,217,.12);
+        }
+        .field textarea {
+            font-family: Consolas, Monaco, "Courier New", monospace;
+            min-height: 56px; resize: vertical;
+        }
+
+        /* checkbox row */
+        .cb-row { display: flex; align-items: center; gap: .65rem; }
+        .cb-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #4a90d9; }
+        .cb-row label { margin-bottom: 0; }
+
+        /* buttons */
+        .buttons {
+            display: flex; gap: 1rem; justify-content: center;
+            margin: 2rem 0 1rem; flex-wrap: wrap;
+        }
+        .btn {
+            padding: .7rem 2rem; border: none; border-radius: 8px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: opacity .2s;
+        }
+        .btn:hover { opacity: .85; }
+        .btn-save  { background: #4a90d9; color: #fff; }
+        .btn-run   { background: #28a745; color: #fff; }
+        .btn-reset { background: #dc3545; color: #fff; }
+        .btn-sm { padding: .4rem 1rem; font-size: .85rem; border-radius: 6px; }
+
+        /* footer */
+        .footer { text-align: center; font-size: .82rem; color: #999; margin-top: .5rem; }
+
+        /* ---- Probe recommendation panel ---- */
+        .rec-card { border: 2px solid #4a90d9; background: #f5f9ff; }
+        .rec-grid { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+        .rec-box {
+            flex: 1; min-width: 220px; background: #fff;
+            border: 1px solid #d6e4f5; border-radius: 10px; padding: 1rem;
+            text-align: center;
+        }
+        .rec-box h3 {
+            font-size: .8rem; text-transform: uppercase; letter-spacing: .04em;
+            color: #4a90d9; margin-bottom: .4rem;
+        }
+        .rec-value { font-size: 2.4rem; font-weight: 700; color: #16213e; line-height: 1; }
+        .rec-value.na { font-size: 1rem; color: #999; font-weight: 500; }
+        .rec-detail { font-size: .8rem; color: #666; margin: .5rem 0 .8rem; min-height: 2.2em; }
+        .rec-box .btn { width: 100%; }
+        .rec-warning {
+            margin-top: 1rem; padding: .6rem .9rem; border-radius: 8px;
+            background: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+            font-size: .85rem; line-height: 1.4;
+        }
+        .rec-warning:empty { display: none; }
+
+        /* ---- Experiment flow overview ---- */
+        .flow-card { border: 2px solid #6c5ce7; background: #faf9ff; }
+        .flow-list { display: flex; flex-direction: column; gap: .55rem; }
+        .flow-step {
+            display: flex; gap: .8rem; align-items: flex-start;
+            padding: .7rem .9rem; background: #fff;
+            border: 1px solid #e6e4f5; border-radius: 10px;
+        }
+        .flow-step.sub { margin-left: 2.2rem; background: #fbfbfe; border-style: dashed; }
+        .flow-step.bad { border-color: #f5c6cb; background: #fdf3f4; }
+        .flow-num {
+            flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+            background: #6c5ce7; color: #fff; font-weight: 700; font-size: .85rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .flow-step.sub .flow-num { background: #b3aee6; width: 20px; height: 20px; font-size: .8rem; }
+        .flow-body { flex: 1; }
+        .flow-title { font-weight: 700; color: #16213e; font-size: .95rem; }
+        .flow-detail { font-size: .83rem; color: #666; margin-top: .15rem; line-height: 1.4; }
+        .flow-badges { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .45rem; }
+        .flow-badge { font-size: .72rem; font-weight: 600; padding: .18rem .55rem; border-radius: 20px; }
+        .flow-badge.shuffle { background: #ede9fe; color: #6c5ce7; }
+        .flow-badge.fixed   { background: #e2e3e5; color: #495057; }
+        .flow-badge.pause   { background: #fff3cd; color: #856404; }
+        .flow-badge.info    { background: #e8f0fe; color: #2d6cdf; }
+        .flow-badge.conflict{ background: #f8d7da; color: #721c24; }
+        .flow-extra { margin-top: .6rem; }
+        .flow-mini { margin-top: .5rem; }
+        .flow-mini-cap { font-size: .74rem; color: #7a8294; margin-top: .2rem; }
+        .ord-head { font-size: .8rem; font-weight: 600; color: #16213e; margin: .6rem 0 .3rem; }
+        .flow-order { list-style: none; padding-left: 0; margin: 0; display: flex; flex-direction: column; gap: .3rem; }
+        .ord-block { background: #f4f6fb; border: 1px solid #e3e8f2; border-radius: 8px; padding: .4rem .6rem; }
+        .ord-block .ord-cond { font-weight: 700; color: #2d3a5e; font-size: .85rem; }
+        .ord-meta { font-size: .74rem; color: #7a8294; margin-top: .15rem; }
+        .ord-vids {
+            list-style: none; padding-left: .6rem; margin: .25rem 0 0;
+            border-left: 2px solid #d6deeb; display: flex; flex-direction: column; gap: .1rem;
+        }
+        .ord-vids li { font-size: .76rem; color: #555; font-family: Consolas, Monaco, monospace; }
+        .ord-pause {
+            background: #fff3cd; color: #856404; border: 1px solid #ffeeba;
+            border-radius: 8px; padding: .35rem .6rem; font-size: .8rem; font-weight: 600; text-align: center;
+        }
+        .flow-note { font-size: .8rem; color: #666; font-style: italic; margin: .4rem 0; }
+        .flow-note.bad {
+            color: #721c24; background: #f8d7da; border: 1px solid #f5c6cb;
+            border-radius: 6px; padding: .4rem .6rem; font-style: normal;
+        }
+
+        /* ---- Segmented button group (e.g. id_validation) ---- */
+        .btn-group { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .seg-btn {
+            padding: .45rem 1.1rem; border: 1px solid #c3d0e0; background: #fff;
+            border-radius: 6px; cursor: pointer; font-size: .9rem; font-weight: 600; color: #16213e;
+        }
+        .seg-btn:hover { border-color: #4a90d9; }
+        .seg-btn.active { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+
+        /* ---- Timeline preview ---- */
+        .tl-toggle { display: flex; gap: .5rem; margin-bottom: .9rem; }
+        .tl-tab {
+            padding: .35rem 1.1rem; border: 1px solid #c3d0e0; background: #fff;
+            border-radius: 6px; cursor: pointer; font-size: .85rem; font-weight: 600; color: #16213e;
+        }
+        .tl-tab.active { background: #4a90d9; color: #fff; border-color: #4a90d9; }
+        .tl-svg {
+            width: 100%; height: auto; background: #fafbfd;
+            border: 1px solid #eee; border-radius: 8px;
+        }
+        .tl-svg.has-error { border-color: #dc3545; }
+        #timelinePlot { cursor: zoom-in; position: relative; }
+        .tl-zoom-hint {
+            position: absolute; top: 6px; right: 8px; font-size: .7rem;
+            background: rgba(22,33,62,0.75); color: #fff; padding: .15rem .5rem;
+            border-radius: 6px; pointer-events: none;
+        }
+
+        /* fullscreen timeline overlay */
+        .tl-overlay {
+            display: none; position: fixed; inset: 0; z-index: 1000;
+            background: rgba(15,20,35,0.88); padding: 2.5rem;
+            cursor: zoom-out; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .tl-overlay.open { display: flex; }
+        .tl-overlay .tl-svg {
+            width: 100%; max-width: 1700px; height: auto; max-height: 80vh;
+            background: #fff; border: none; cursor: default;
+        }
+        .tl-overlay-close {
+            position: absolute; top: 1rem; right: 1.4rem; font-size: 2rem;
+            line-height: 1; color: #fff; background: none; border: none; cursor: pointer;
+        }
+        .tl-overlay-legend {
+            display: flex; flex-wrap: wrap; gap: 1.2rem; justify-content: center;
+            margin-top: 1.2rem; font-size: .9rem; color: #e7ebf2;
+        }
+        .tl-overlay-legend i.sw {
+            display: inline-block; width: 14px; height: 14px; border-radius: 3px;
+            margin-right: .4rem; vertical-align: middle;
+        }
+        .tl-lbl { font-size: 11px; fill: #16213e; }
+        .tl-axis { font-size: 10px; fill: #888; }
+        .tl-legend {
+            display: flex; flex-wrap: wrap; gap: 1rem;
+            margin-top: .8rem; font-size: .8rem; color: #555;
+        }
+        .tl-legend i.sw {
+            display: inline-block; width: 12px; height: 12px; border-radius: 3px;
+            margin-right: .35rem; vertical-align: middle;
+        }
+        .tl-issues { margin-top: .9rem; display: flex; flex-direction: column; gap: .5rem; }
+        .tl-issue { padding: .55rem .85rem; border-radius: 8px; font-size: .85rem; line-height: 1.4; }
+        .tl-issue.error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .tl-issue.warn  { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .tl-issue.ok    { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .tl-issue.info  { background: #e2e3e5; color: #383d41; border: 1px solid #d6d8db; }
+
+        /* ---- Drag & drop styles ---- */
+        /* grouped sub-blocks inside Video & Condition Handling */
+        .dd-group {
+            border: 1px solid #e3e8f0; border-radius: 10px;
+            padding: 1rem 1.1rem; margin-bottom: 1.1rem; background: #fbfcfe;
+        }
+        .dd-group-title {
+            margin: 0 0 .4rem; font-size: 1.05rem; color: #16213e;
+            border-bottom: 1px solid #e3e8f0; padding-bottom: .4rem;
+        }
+        .dd-group-help { margin-bottom: .8rem; }
+        .dd-section { margin-top: .8rem; }
+        .dd-columns { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+        .dd-pool {
+            flex: 1; min-width: 200px;
+            background: #f8f9fa; border: 2px dashed #ccc; border-radius: 10px;
+            padding: .8rem; min-height: 80px;
+        }
+        .dd-pool h3 {
+            font-size: .85rem; color: #666; margin-bottom: .5rem;
+            text-transform: uppercase; letter-spacing: .03em;
+        }
+        .dd-target {
+            flex: 2; min-width: 300px;
+        }
+
+        .dd-item {
+            display: inline-flex; align-items: center; gap: .3rem;
+            background: #4a90d9; color: #fff; padding: .3rem .7rem;
+            border-radius: 6px; font-size: .85rem; cursor: grab;
+            margin: .2rem; user-select: none; transition: transform .1s;
+        }
+        .dd-item:active { cursor: grabbing; transform: scale(1.05); }
+        .dd-item.condition { background: #6c5ce7; }
+        .dd-item.video     { background: #00b894; }
+        .dd-item .remove {
+            cursor: pointer; margin-left: .3rem; opacity: .7;
+            font-weight: bold; font-size: 1rem; line-height: 1;
+        }
+        .dd-item .remove:hover { opacity: 1; }
+
+        .pair-list { display: flex; flex-direction: column; gap: .5rem; }
+        .pair-row {
+            display: flex; align-items: center; gap: .6rem;
+            background: #f8f9fa; border: 1px solid #dee2e6;
+            border-radius: 8px; padding: .5rem .8rem;
+        }
+        .pair-row .pair-num {
+            font-weight: 700; color: #999; font-size: .85rem; min-width: 1.5rem;
+        }
+        .pair-row .pair-vs { color: #999; font-size: .8rem; }
+        .pair-row .pair-slot {
+            flex: 1; min-height: 32px; background: #fff;
+            border: 2px dashed #ccc; border-radius: 6px;
+            padding: .25rem .5rem; display: flex; flex-wrap: wrap;
+            align-items: center; gap: .2rem;
+            transition: border-color .2s, background .2s;
+        }
+        .pair-row .pair-slot.drag-over {
+            border-color: #4a90d9; background: #e8f0fe;
+        }
+        .pair-row .pair-slot .dd-item { margin: 0; }
+        .pair-row .pair-delete {
+            cursor: pointer; color: #dc3545; font-size: 1.1rem;
+            padding: .2rem .4rem; border-radius: 4px;
+        }
+        .pair-row .pair-delete:hover { background: #f8d7da; }
+
+        .add-pair-btn {
+            display: inline-flex; align-items: center; gap: .3rem;
+            background: none; border: 2px dashed #adb5bd; border-radius: 8px;
+            padding: .5rem 1rem; color: #666; cursor: pointer;
+            font-size: .9rem; margin-top: .3rem;
+            transition: border-color .2s, color .2s;
+        }
+        .add-pair-btn:hover { border-color: #4a90d9; color: #4a90d9; }
+
+        /* Modification conditions: tag-style */
+        .tag-pool { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .4rem; }
+        .tag-item {
+            display: inline-flex; align-items: center; gap: .3rem;
+            padding: .3rem .7rem; border-radius: 20px; font-size: .85rem;
+            cursor: pointer; user-select: none; transition: all .15s;
+            border: 2px solid transparent;
+        }
+        .tag-item.inactive { background: #e9ecef; color: #495057; border-color: #dee2e6; }
+        .tag-item.active   { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
+        .tag-item:hover { opacity: .85; }
+
+        /* Hide fields that the drag-and-drop replaces */
+        .hidden-field { display: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <h1>Dual Probe Task</h1>
+    <p class="subtitle">Experiment Configuration</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <div class="layout">
+    <div class="col-left">
+
+    <form method="POST" action="/save" id="mainForm">
+
+    <!-- Hidden inputs for drag-and-drop data (filled by JS on submit) -->
+    <input type="hidden" name="manual_condition_pairs" id="h_condition_pairs">
+    <input type="hidden" name="manual_video_order" id="h_video_order">
+    <input type="hidden" name="modification_conditions" id="h_mod_conditions">
+
+    <!-- Intro / how-to information -->
+    <div class="section">
+        <h2>About This Page</h2>
+        <p class="help" style="margin-bottom:.6rem;">
+            Configure the Dual Probe Task here. Participants watch two videos side by side
+            while 3&times;3 pattern probes appear at random times and respond on the number pad.
+        </p>
+        <p class="help" style="margin-bottom:.6rem;">
+            <strong>How to use:</strong> edit the fields below, then <strong>Save</strong> to store
+            your settings, or <strong>Run</strong> to save and launch the experiment in a new window.
+            <strong>Reset</strong> restores the factory defaults.
+        </p>
+        <p class="help">
+            The <strong>Experiment Flow</strong> and <strong>Timeline Preview</strong> panels on the
+            right stay in view as you scroll and update live as you change settings, so you can see the
+            effect of each change immediately. The <strong>Probe Recommendations</strong> (in the Probe
+            Timing section) update the same way.
+        </p>
+    </div>
+
+    <!-- Practice-folder validation (one comparison only) -->
+    <div class="practice-warn" id="practiceWarning" style="display:none;"></div>
+
+    {# Renders a single settings field (any input type). Reused by the generic
+       section loop and the custom Video & Condition Handling layout. #}
+    {% macro field_html(f, examples) %}
+        {% if f.input_type == "checkbox" %}
+        <div class="field">
+            <div class="cb-row">
+                <input type="checkbox" name="{{ f.name }}" id="{{ f.name }}"
+                       {% if f.value %}checked{% endif %}>
+                <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            </div>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+        </div>
+        {% elif f.input_type == "number_int" %}
+        <div class="field">
+            <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <input type="number" name="{{ f.name }}" id="{{ f.name }}"
+                   value="{{ f.value }}" step="1">
+        </div>
+        {% elif f.input_type == "number_float" %}
+        <div class="field">
+            <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <input type="number" name="{{ f.name }}" id="{{ f.name }}"
+                   value="{{ f.value }}" step="0.01">
+        </div>
+        {% elif f.input_type == "select" %}
+        <div class="field">
+            <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <select name="{{ f.name }}" id="{{ f.name }}">
+                <option value="en" {% if f.value == "en" %}selected{% endif %}>English</option>
+                <option value="de" {% if f.value == "de" %}selected{% endif %}>German</option>
+            </select>
+        </div>
+        {% elif f.input_type == "id_validation" %}
+        <div class="field">
+            <label>{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <input type="hidden" name="{{ f.name }}" id="{{ f.name }}" value="{{ f.value }}">
+            <div class="btn-group" data-target="{{ f.name }}">
+                <button type="button" class="seg-btn" data-value="numeric">Numbers only</button>
+                <button type="button" class="seg-btn" data-value="alphabetic">Letters only</button>
+                <button type="button" class="seg-btn" data-value="alphanumeric">Letters &amp; numbers</button>
+                <button type="button" class="seg-btn" data-value="none">No validation</button>
+            </div>
+        </div>
+        {% elif f.input_type == "text" %}
+        <div class="field">
+            <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <input type="text" name="{{ f.name }}" id="{{ f.name }}"
+                   value="{{ f.value }}">
+        </div>
+        {% elif f.input_type == "textarea" %}
+        <div class="field">
+            <label for="{{ f.name }}">{{ f.name.replace('_', ' ') | title }}</label>
+            {% if f.doc %}<div class="help">{{ f.doc }}</div>{% endif %}
+            {% if examples.get(f.name) %}<div class="example"><b>Example:</b> {{ examples[f.name] }}</div>{% endif %}
+            <textarea name="{{ f.name }}" id="{{ f.name }}">{{ f.display_value }}</textarea>
+        </div>
+        {% endif %}
+    {% endmacro %}
+
+    {% for section in sections %}
+    <div class="section">
+        <h2>{{ section.title }}</h2>
+
+        {% if section.title == "Probe Timing" %}
+        <!-- Probe-count recommendation panel (placed with the probe settings) -->
+        <div class="section rec-card" id="recommendationCard">
+            <h2>Probe Recommendations</h2>
+            <p class="help" style="margin-bottom:1rem;">
+                The largest number of probes that fits reliably in <strong>every</strong> video,
+                given the current start delay, end buffer and minimum gap. Change those timing
+                fields below and these numbers update instantly.
+            </p>
+            <div class="rec-grid">
+                <div class="rec-box">
+                    <h3>Experiment</h3>
+                    <div class="rec-value na" id="recExp">&ndash;</div>
+                    <div class="rec-detail" id="recExpDetail"></div>
+                    <button type="button" class="btn btn-sm btn-save" id="applyExp">Apply to num_probes</button>
+                </div>
+                <div class="rec-box">
+                    <h3>Practice</h3>
+                    <div class="rec-value na" id="recPrac">&ndash;</div>
+                    <div class="rec-detail" id="recPracDetail"></div>
+                    <button type="button" class="btn btn-sm btn-save" id="applyPrac">Apply to practice_probes</button>
+                </div>
+            </div>
+            <div class="rec-warning" id="recWarning"></div>
+        </div>
+        {% endif %}
+
+        {% if section.title == "Video & Condition Handling" %}
+        {# Custom grouped layout: each manual mode sits with its own builder so the
+           on/off switch, its shuffle toggle and its drag-and-drop pairs stay together. #}
+
+        <!-- Group: Manual conditions -->
+        <div class="dd-group">
+            <h3 class="dd-group-title">Manual Conditions</h3>
+            <p class="help dd-group-help">
+                Turn on <strong>Manual Condition</strong> to compare specific condition pairs you build
+                below. Leave it off to auto-generate every condition pairing.
+            </p>
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'manual_condition') | first, examples) }}
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'shuffle_conditions') | first, examples) }}
+            <div class="field dd-section" id="condPairsSection">
+                <label>manual_condition_pairs</label>
+                <div class="help">
+                    Drag conditions from the pool into pair slots. Each pair defines which two conditions are compared.
+                    Only used when Manual Condition is enabled.
+                </div>
+                <div class="dd-columns">
+                    <div class="dd-pool">
+                        <h3>Conditions</h3>
+                        <div id="condPool"></div>
+                    </div>
+                    <div class="dd-target">
+                        <h3>Condition Pairs</h3>
+                        <div class="pair-list" id="condPairList"></div>
+                        <button type="button" class="add-pair-btn" onclick="addCondPair()">+ Add Pair</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group: Manual videos -->
+        <div class="dd-group">
+            <h3 class="dd-group-title">Manual Videos</h3>
+            <p class="help dd-group-help">
+                Turn on <strong>Manual Video</strong> to play specific video pairs in the order you build
+                below. Cannot be combined with Manual Condition.
+            </p>
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'manual_video') | first, examples) }}
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'shuffle_videos') | first, examples) }}
+            <div class="field dd-section" id="videoPairsSection">
+                <label>manual_video_order</label>
+                <div class="help">
+                    Drag videos from the pool into pair slots. Each pair defines two videos shown side by side.
+                    Only used when Manual Video is enabled.
+                </div>
+                <div class="dd-columns">
+                    <div class="dd-pool">
+                        <h3>Videos</h3>
+                        <div id="videoPool"></div>
+                    </div>
+                    <div class="dd-target">
+                        <h3>Video Pairs</h3>
+                        <div class="pair-list" id="videoPairList"></div>
+                        <button type="button" class="add-pair-btn" onclick="addVideoPair()">+ Add Pair</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Group: Display -->
+        <div class="dd-group">
+            <h3 class="dd-group-title">Display</h3>
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'video_divider') | first, examples) }}
+            {{ field_html(section.fields | selectattr('name', 'equalto', 'video_divider_proportion') | first, examples) }}
+        </div>
+
+        {% else %}
+        {% for f in section.fields %}
+        {# Hidden fields handled by drag-and-drop are skipped; everything else uses the macro. #}
+        {% if f.name in ("manual_condition_pairs", "manual_video_order", "modification_conditions") %}
+        {% else %}{{ field_html(f, examples) }}{% endif %}
+        {% endfor %}
+
+        {% if section.title == "Modification (Attentional Bias Modification)" %}
+        <div class="field dd-section">
+            <label>modification_conditions</label>
+            <div class="help">Click conditions to toggle. Active conditions will trigger the modification display.</div>
+            <div class="tag-pool" id="modCondPool"></div>
+        </div>
+        {% endif %}
+        {% endif %}
+
+    </div>
+    {% endfor %}
+
+    <div class="buttons">
+        <button type="submit" class="btn btn-save">Save Settings</button>
+        <button type="button" id="runBtn" class="btn btn-run">Save &amp; Run Experiment</button>
+        <button type="submit" formaction="/reset" class="btn btn-reset"
+                onclick="return confirm('Reset all settings to defaults?')">Reset to Defaults</button>
+    </div>
+
+    </form>
+
+    <!-- Error modal: shown when the experiment cannot run; must be acknowledged -->
+    <div class="err-modal-backdrop" id="errModal" role="dialog" aria-modal="true">
+        <div class="err-modal">
+            <h2>The experiment cannot run yet</h2>
+            <p>Please fix the following before starting:</p>
+            <ul id="errModalList"></ul>
+            <button type="button" id="errModalOk" class="btn btn-run err-modal-ok">I understand</button>
+        </div>
+    </div>
+
+    <p class="footer">
+        Changes are written directly to Settings.py &mdash;
+        you can also edit that file by hand and run via RunExperiment.bat.
+    </p>
+
+    </div><!-- /col-left -->
+
+    <div class="col-right">
+        <!-- Experiment flow overview -->
+        <div class="section flow-card" id="flowCard">
+            <h2>Experiment Flow</h2>
+            <p class="help" style="margin-bottom:1rem;">
+                The order participants experience the task, based on your current settings. Updates live.
+                <span class="flow-badge shuffle">purple</span> = randomized order,
+                <span class="flow-badge fixed">grey</span> = fixed order,
+                <span class="flow-badge pause">orange</span> = pause,
+                <span class="flow-badge info">blue</span> = feature active.
+            </p>
+            <div class="flow-list" id="flowList"></div>
+        </div>
+
+        <!-- Timeline preview panel -->
+        <div class="section" id="timelineCard">
+            <h2>Timeline Preview</h2>
+            <p class="help" style="margin-bottom:1rem;">
+                A schematic of one average-length video: when probes appear, the
+                response window after each probe (during which no switch occurs), and the
+                windows where side switches can happen. Updates live with your settings.
+            </p>
+            <div class="tl-toggle">
+                <button type="button" class="tl-tab active" data-mode="experiment">Experiment</button>
+                <button type="button" class="tl-tab" data-mode="practice">Practice</button>
+            </div>
+            <div id="timelinePlot"></div>
+            <div class="tl-legend">
+                <span><i class="sw" style="background:#2d6cdf"></i>Probe</span>
+                <span><i class="sw" style="background:#2b2b2b"></i>Black pause</span>
+                <span><i class="sw" style="background:#9aa7b8"></i>Response window (no switch)</span>
+                <span><i class="sw" style="background:#f0a500"></i>Switch window</span>
+                <span><i class="sw" style="background:#d6d9de"></i>Start / end buffer</span>
+            </div>
+            <div class="tl-issues" id="timelineIssues"></div>
+        </div>
+    </div><!-- /col-right -->
+
+    </div><!-- /layout -->
+
+</div>
+
+<!-- fullscreen timeline overlay -->
+<div class="tl-overlay" id="timelineOverlay">
+    <button type="button" class="tl-overlay-close" id="timelineOverlayClose" aria-label="Close">&times;</button>
+    <div id="timelineOverlayPlot" style="width:100%; display:flex; justify-content:center;"></div>
+    <div class="tl-overlay-legend">
+        <span><i class="sw" style="background:#2d6cdf"></i>Probe</span>
+        <span><i class="sw" style="background:#2b2b2b"></i>Black pause</span>
+        <span><i class="sw" style="background:#9aa7b8"></i>Response window (no switch)</span>
+        <span><i class="sw" style="background:#f0a500"></i>Switch window</span>
+        <span><i class="sw" style="background:#d6d9de"></i>Start / end buffer</span>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  Data from server
+// ============================================================
+// Video-folder data (default stimulus source).
+const videoData = {{ videos_by_condition | tojson }};
+const videoFiles = {{ all_videos | tojson }};
+const videoConditions = {{ conditions | tojson }};
+const videoDurations = {{ experiment_durations | safe }};
+const videoPracticeDurations = {{ practice_durations | safe }};
+// Image-folder data (used when image_mode is on).
+const imageData = {{ images_by_condition | tojson }};
+const imageFiles = {{ all_images | tojson }};
+const imageConditions = {{ image_conditions | tojson }};
+const practiceImages = {{ practice_images | tojson }};
+// Active stimulus source — swapped by refreshStimulusData() based on image_mode.
+let conditions = videoConditions;
+let allVideos = videoFiles;
+let videosByCondition = videoData;
+let experimentDurations = videoDurations;
+let practiceDurations = videoPracticeDurations;
+let currentCondPairs = {{ current_condition_pairs | safe }};
+let currentVideoOrder = {{ current_video_order | safe }};
+let currentModConditions = {{ current_mod_conditions | safe }};
+
+// Switch the active stimulus dataset (and per-stimulus durations) to match the
+// live image_mode checkbox. In image mode the experiment loads ONLY the images
+// from Resources/Images/ (and image files in Resources/Practice/) and draws them
+// directly - videos are ignored entirely. Each image is shown for
+// image_display_duration seconds.
+function refreshStimulusData() {
+    if (typeof boolVal === 'function' && boolVal('image_mode')) {
+        const ms = Math.round((numVal('image_display_duration') || 0) * 1000);
+        videosByCondition = imageData;
+        allVideos = imageFiles;
+        conditions = imageConditions;
+        experimentDurations = {};
+        imageFiles.forEach(f => { experimentDurations[f] = ms; });
+        practiceDurations = {};
+        practiceImages.forEach(f => { practiceDurations[f] = ms; });
+    } else {
+        conditions = videoConditions;
+        allVideos = videoFiles;
+        videosByCondition = videoData;
+        experimentDurations = videoDurations;
+        practiceDurations = videoPracticeDurations;
+        // equalize_length: every video plays at the shortest video's length, so the
+        // preview caps each set (experiment / practice) to its own minimum duration.
+        if (typeof boolVal === 'function' && boolVal('equalize_length')) {
+            experimentDurations = equalizeDurations(videoDurations);
+            practiceDurations = equalizeDurations(videoPracticeDurations);
+        }
+    }
+}
+
+// Return a copy of a {file: ms} map with every value set to the shortest one.
+function equalizeDurations(durations) {
+    const vals = Object.values(durations);
+    if (vals.length === 0) return durations;
+    const shortest = Math.min(...vals);
+    const out = {};
+    Object.keys(durations).forEach(f => { out[f] = shortest; });
+    return out;
+}
+
+// ============================================================
+//  Probe-count recommendation
+// ============================================================
+function fmtSeconds(ms) { return (ms / 1000).toFixed(1) + 's'; }
+
+function recommendProbes(durations) {
+    const names = Object.keys(durations);
+    if (names.length === 0) return null;
+
+    const startLimit = parseFloat(document.getElementById('start_limit').value) || 0;
+    const endLimit   = parseFloat(document.getElementById('end_limit').value) || 0;
+    const minGap     = parseFloat(document.getElementById('min_gap').value) || 0;
+    if (minGap <= 0) return { invalid: true, count: names.length };
+
+    // A switch can only fit between two probes when the gap is at least
+    // switch_limit + key_tracking + video_pause. If that switch window is larger
+    // than min_gap, spacing probes only min_gap apart leaves no room for a switch,
+    // so the recommendation spaces them by the larger of the two ("effective gap").
+    const switchLimit = parseFloat(document.getElementById('switch_limit').value) || 0;
+    const ktd = parseFloat(document.getElementById('key_tracking_duration').value) || 0;
+    const vpd = parseFloat(document.getElementById('video_pause_duration').value) || 0;
+    const switchWindow = switchLimit + ktd * 1000 + vpd * 1000;
+    const effectiveGap = Math.max(minGap, switchWindow);
+    const limitedBySwitch = switchWindow > minGap;
+
+    let shortest = Infinity, shortestName = null, minProbes = Infinity;
+    names.forEach(n => {
+        const dur = durations[n];
+        // Mirrors RandomProbeCreator (interval = usable / num_probes must be >= min_gap)
+        // but uses the effective gap so every interval also leaves room for a switch:
+        // max num_probes = floor(usable / effectiveGap).
+        const usable = dur - startLimit - endLimit;
+        const maxP = Math.floor(usable / effectiveGap);
+        if (maxP < minProbes) minProbes = maxP;
+        if (dur < shortest) { shortest = dur; shortestName = n; }
+    });
+    return { recommended: minProbes, shortest, shortestName, count: names.length,
+             effectiveGap, limitedBySwitch, minGap, switchWindow };
+}
+
+function renderRec(rec, valueId, detailId, applyId, targetId) {
+    const valueEl  = document.getElementById(valueId);
+    const detailEl = document.getElementById(detailId);
+    const applyEl  = document.getElementById(applyId);
+
+    if (!rec) {
+        valueEl.textContent = 'No videos';
+        valueEl.classList.add('na');
+        detailEl.textContent = 'Add MP4 files to this folder to get a recommendation.';
+        applyEl.disabled = true;
+        return;
+    }
+    if (rec.invalid) {
+        valueEl.textContent = '\u2013';
+        valueEl.classList.add('na');
+        detailEl.textContent = 'Set a positive minimum gap to compute a recommendation.';
+        applyEl.disabled = true;
+        return;
+    }
+
+    if (rec.recommended < 1) {
+        valueEl.textContent = '0';
+        valueEl.classList.remove('na');
+        detailEl.textContent = `The shortest video (${rec.shortestName}, ${fmtSeconds(rec.shortest)}) `
+            + `is too short for even one probe with these timing settings.`;
+        applyEl.disabled = true;
+        return;
+    }
+
+    valueEl.textContent = rec.recommended;
+    valueEl.classList.remove('na');
+    let detail = `Fits in all ${rec.count} video(s); limited by the shortest `
+        + `(${rec.shortestName}, ${fmtSeconds(rec.shortest)}).`;
+    if (rec.limitedBySwitch) {
+        detail += ` Spacing uses ${Math.round(rec.effectiveGap)} ms `
+            + `(switch_limit + key_tracking + video_pause) instead of min_gap `
+            + `(${Math.round(rec.minGap)} ms), so a switch can fit between probes.`;
+    }
+    detailEl.textContent = detail;
+    applyEl.disabled = false;
+    applyEl.onclick = () => {
+        const target = document.getElementById(targetId);
+        if (target) {
+            target.value = rec.recommended;
+            target.focus();
+            target.style.transition = 'background .3s';
+            target.style.background = '#d4edda';
+            setTimeout(() => { target.style.background = ''; }, 600);
+        }
+    };
+}
+
+function updateRecommendations() {
+    renderRec(recommendProbes(experimentDurations), 'recExp', 'recExpDetail', 'applyExp', 'num_probes');
+    renderRec(recommendProbes(practiceDurations), 'recPrac', 'recPracDetail', 'applyPrac', 'practice_probes');
+
+    // Sanity check that mirrors RandomProbeCreator's hard requirement on min_gap.
+    const warnEl = document.getElementById('recWarning');
+    const minGap = parseFloat(document.getElementById('min_gap').value) || 0;
+    const ktd = parseFloat(document.getElementById('key_tracking_duration').value) || 0;
+    const vpd = parseFloat(document.getElementById('video_pause_duration').value) || 0;
+    const switchLimit = parseFloat(document.getElementById('switch_limit').value) || 0;
+    const required = ktd * 1000 + vpd * 1000 + 0.4;
+    const switchWindow = switchLimit + ktd * 1000 + vpd * 1000;
+    if (minGap > 0 && minGap < required) {
+        warnEl.innerHTML = `<strong>Warning:</strong> min_gap (${minGap} ms) must be larger than `
+            + `key_tracking_duration + video_pause_duration + 0.4 s (= ${required.toFixed(1)} ms), `
+            + `or the experiment will raise an error before any probe is placed.`;
+    } else if (minGap > 0 && minGap < switchWindow) {
+        warnEl.innerHTML = `<strong>Note:</strong> min_gap (${minGap} ms) is smaller than the switch window `
+            + `switch_limit + key_tracking + video_pause (= ${switchWindow.toFixed(0)} ms). The recommended `
+            + `probe count already spaces probes by ${switchWindow.toFixed(0)} ms so a switch can fit, but `
+            + `because probe placement is random a gap can still be as small as min_gap. Raise min_gap to `
+            + `\u2265 ${switchWindow.toFixed(0)} ms to guarantee a switch fits in every gap.`;
+    } else {
+        warnEl.innerHTML = '';
+    }
+}
+
+// ============================================================
+//  Timeline preview
+// ============================================================
+let timelineMode = 'experiment';
+
+function numVal(id, def) { const el = document.getElementById(id); return el ? (parseFloat(el.value) || def || 0) : (def || 0); }
+function boolVal(id) { const el = document.getElementById(id); return el ? el.checked : false; }
+
+function computeTimeline(mode) {
+    const durations = mode === 'experiment' ? experimentDurations : practiceDurations;
+    const names = Object.keys(durations);
+    if (names.length === 0) return { empty: true };
+
+    const numProbes  = Math.round(numVal(mode === 'experiment' ? 'num_probes' : 'practice_probes'));
+    const startLimit = numVal('start_limit');
+    const endLimit   = numVal('end_limit');
+    const minGap     = numVal('min_gap');
+    const probeDisp  = numVal('probe_display_time') * 1000;
+    const trackMs    = numVal('key_tracking_duration') * 1000;
+    const pauseMs    = numVal('video_pause_duration') * 1000;
+    const switchLimit  = numVal('switch_limit');
+    const multiswitch  = boolVal('multiswitch');
+    const minSwitchGap = numVal('min_switch_gap');
+
+    const durVals = names.map(n => durations[n]);
+    const avg = durVals.reduce((a, b) => a + b, 0) / durVals.length;
+    const shortest = Math.min.apply(null, durVals);
+    const shortestName = names[durVals.indexOf(shortest)];
+
+    const issues = [];
+    const required = trackMs + pauseMs + 0.4;
+    if (minGap > 0 && minGap < required) {
+        issues.push({ level: 'error', msg: `min_gap (${minGap} ms) is below key_tracking + video_pause + 0.4 s (${required.toFixed(1)} ms). RandomProbeCreator raises an error before any probe is shown.` });
+    }
+    if (numProbes < 1) {
+        issues.push({ level: 'warn', msg: `num_probes is ${numProbes}; no probes will be shown.` });
+    }
+    const usable = avg - startLimit - endLimit;
+    if (usable <= 0) {
+        issues.push({ level: 'error', msg: `start_limit + end_limit (${startLimit + endLimit} ms) leave no usable room in the average video (${Math.round(avg)} ms).` });
+    }
+    const interval = (usable > 0 && numProbes > 0) ? usable / numProbes : 0;
+    if (usable > 0 && numProbes > 0 && minGap > 0 && interval < minGap) {
+        issues.push({ level: 'warn', msg: `With ${numProbes} probes the average spacing is ${Math.round(interval)} ms, below min_gap (${minGap} ms). Probe placement may fail. Max that fits: ${Math.floor(usable / minGap)}.` });
+    }
+    // shortest-video check (placement fails on the shortest video first)
+    const usableShort = shortest - startLimit - endLimit;
+    if (numProbes > 0 && usableShort <= 0) {
+        issues.push({ level: 'error', msg: `The shortest video (${shortestName}, ${fmtSeconds(shortest)}) is shorter than start_limit + end_limit.` });
+    } else if (numProbes > 0 && minGap > 0 && usableShort > 0 && usableShort / numProbes < minGap) {
+        issues.push({ level: 'warn', msg: `The shortest video (${shortestName}, ${fmtSeconds(shortest)}) fits at most ${Math.floor(usableShort / minGap)} probes — fewer than ${numProbes}.` });
+    }
+    // switch-window availability
+    if (numProbes > 1 && interval > 0) {
+        let viable = 0;
+        for (let i = 0; i < numProbes - 1; i++) {
+            const ci = startLimit + i * interval + interval / 2;
+            const cn = startLimit + (i + 1) * interval + interval / 2;
+            if (ci + pauseMs + trackMs <= cn - switchLimit) viable++;
+        }
+        if (viable === 0) issues.push({ level: 'info', msg: 'No switch windows fit between probes; no side switches will occur.' });
+    }
+    if (mode !== 'practice' && boolVal('pause')) {
+        issues.push({ level: 'info', msg: `${Math.round(numVal('pause_number'))} block-level pause(s) will be inserted between condition blocks (not shown on this per-video timeline).` });
+    }
+    if (!issues.some(i => i.level === 'error' || i.level === 'warn')) {
+        issues.unshift({ level: 'ok', msg: 'All timing constraints are satisfied for the average and shortest video.' });
+    }
+
+    return {
+        opts: { duration: avg, numProbes, startLimit, endLimit, minGap, probeDisp, trackMs, pauseMs, switchLimit, multiswitch, minSwitchGap },
+        issues,
+        hasError: issues.some(i => i.level === 'error'),
+    };
+}
+
+function swTri(cx, y) {
+    return `<polygon points="${(cx - 5).toFixed(1)},${y - 9} ${(cx + 5).toFixed(1)},${y - 9} ${cx.toFixed(1)},${y}" fill="#c47f00"/>`;
+}
+
+function buildTimelineSVG(o, hasError) {
+    const W = 1000, padX = 14, dur = o.duration;
+    if (!(dur > 0)) return '<p class="help">Could not read video durations.</p>';
+    const plotW = W - 2 * padX;
+    const x = ms => padX + (Math.max(0, Math.min(ms, dur)) / dur) * plotW;
+    const barY = 64, barH = 42;
+    const respY = barY + barH + 8, respH = 14;
+    const swY = respY + respH + 12, swH = 14;
+    const axisY = swY + swH + 6;
+    const H = axisY + 24;
+
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="tl-svg${hasError ? ' has-error' : ''}" preserveAspectRatio="xMidYMid meet">`;
+    // video bar + buffers
+    s += `<rect x="${padX}" y="${barY}" width="${plotW}" height="${barH}" fill="#e9eef5" stroke="#c3d0e0"/>`;
+    if (o.startLimit > 0) s += `<rect x="${x(0)}" y="${barY}" width="${x(o.startLimit) - x(0)}" height="${barH}" fill="#d6d9de"/>`;
+    if (o.endLimit > 0)   s += `<rect x="${x(dur - o.endLimit)}" y="${barY}" width="${x(dur) - x(dur - o.endLimit)}" height="${barH}" fill="#d6d9de"/>`;
+
+    const usable = dur - o.startLimit - o.endLimit;
+    const centers = [];
+    if (usable > 0 && o.numProbes > 0) {
+        const interval = usable / o.numProbes;
+        for (let i = 0; i < o.numProbes; i++) centers.push(o.startLimit + i * interval + interval / 2);
+        const drawN = Math.min(o.numProbes, 80);
+        for (let i = 0; i < drawN; i++) {
+            const a = o.startLimit + i * interval, b = o.startLimit + (i + 1) * interval, c = centers[i];
+            if (i % 2 === 1) s += `<rect x="${x(a)}" y="${barY}" width="${x(b) - x(a)}" height="${barH}" fill="rgba(45,108,223,0.06)"/>`;
+            // response window (no switch) then black pause inside it
+            const we = c + o.pauseMs + o.trackMs;
+            s += `<rect x="${x(c)}" y="${respY}" width="${Math.max(1, x(we) - x(c))}" height="${respH}" fill="#9aa7b8" opacity="0.55"/>`;
+            s += `<rect x="${x(c + o.probeDisp)}" y="${respY}" width="${Math.max(1, x(c + o.probeDisp + o.pauseMs) - x(c + o.probeDisp))}" height="${respH}" fill="#2b2b2b" opacity="0.85"/>`;
+            // probe marker
+            const pw = Math.max(2, x(c + o.probeDisp / 2) - x(c - o.probeDisp / 2));
+            s += `<rect x="${x(c) - pw / 2}" y="${barY - 6}" width="${pw}" height="${barH + 12}" rx="1" fill="#2d6cdf"/>`;
+            if (drawN <= 24) s += `<text x="${x(c)}" y="${barY - 9}" class="tl-lbl" text-anchor="middle">P${i + 1}</text>`;
+        }
+    }
+    // switch windows + markers
+    for (let i = 0; i < centers.length - 1; i++) {
+        const is = centers[i] + o.pauseMs + o.trackMs;
+        const ie = centers[i + 1] - o.switchLimit;
+        if (is <= ie) {
+            s += `<rect x="${x(is)}" y="${swY}" width="${Math.max(1, x(ie) - x(is))}" height="${swH}" fill="#f0a500" opacity="0.5"/>`;
+            if (!o.multiswitch) {
+                s += swTri(x((is + ie) / 2), swY);
+            } else {
+                let cur = is, g = 0;
+                while (cur <= ie && g < 40) { s += swTri(x(cur), swY); cur += Math.max(o.minSwitchGap, 1); g++; }
+            }
+        }
+    }
+    // axis
+    s += `<line x1="${padX}" y1="${axisY}" x2="${W - padX}" y2="${axisY}" stroke="#ccc"/>`;
+    s += `<text x="${padX}" y="${axisY + 16}" class="tl-axis" text-anchor="start">0s</text>`;
+    s += `<text x="${W - padX}" y="${axisY + 16}" class="tl-axis" text-anchor="end">${(dur / 1000).toFixed(1)}s (avg)</text>`;
+    s += `</svg>`;
+    return s;
+}
+
+function updateTimeline() {
+    const plot = document.getElementById('timelinePlot');
+    const issuesEl = document.getElementById('timelineIssues');
+    const data = computeTimeline(timelineMode);
+    if (data.empty) {
+        plot.innerHTML = '<p class="help">No MP4 files in this folder yet.</p>';
+        issuesEl.innerHTML = '';
+        return;
+    }
+    plot.innerHTML = buildTimelineSVG(data.opts, data.hasError) + '<span class="tl-zoom-hint">click to enlarge</span>';
+    issuesEl.innerHTML = data.issues.map(i => `<div class="tl-issue ${i.level}">${i.msg}</div>`).join('');
+    if (document.getElementById('timelineOverlay').classList.contains('open')) openTimelineOverlay();
+}
+
+// ---- fullscreen timeline overlay ----
+function openTimelineOverlay() {
+    const data = computeTimeline(timelineMode);
+    const op = document.getElementById('timelineOverlayPlot');
+    op.innerHTML = data.empty
+        ? '<p class="help" style="color:#fff">No MP4 files in this folder yet.</p>'
+        : buildTimelineSVG(data.opts, data.hasError);
+    document.getElementById('timelineOverlay').classList.add('open');
+}
+function closeTimelineOverlay() {
+    document.getElementById('timelineOverlay').classList.remove('open');
+}
+
+// ============================================================
+//  Trial-order computation (mirrors Script.py ordering & pauses)
+// ============================================================
+function deriveCondition(fname) {
+    // Letters up to the first non-alphabetic character (matches Script.py).
+    let c = '';
+    for (const ch of fname) { if (/[a-zA-Z]/.test(ch)) c += ch; else break; }
+    return c || fname;
+}
+function groupByCondition(fnames) {
+    const g = {};
+    fnames.forEach(f => { const c = deriveCondition(f); (g[c] = g[c] || []).push(f); });
+    return g;
+}
+function combos2(arr) {
+    const out = [];
+    for (let i = 0; i < arr.length; i++)
+        for (let j = i + 1; j < arr.length; j++) out.push([arr[i], arr[j]]);
+    return out;
+}
+function product2(a, b) {
+    const out = [];
+    a.forEach(x => b.forEach(y => out.push([x, y])));
+    return out;
+}
+
+function computeTrialOrder(mode) {
+    const pause = boolVal('pause');
+    const pauseNum = Math.round(numVal('pause_number'));
+    const blocks = [];
+    let orderShuffled = false, unit = 'condition pair';
+
+    if (mode === 'practice') {
+        // Practice forces auto mode over the Resources/Practice/ conditions.
+        const grp = groupByCondition(Object.keys(practiceDurations));
+        const conds = Object.keys(grp).sort();
+        if (conds.length < 2) return { empty: true, msg: 'Need at least two practice conditions (clips in Resources/Practice/) to form a pair.' };
+        orderShuffled = true;
+        combos2(conds).forEach(([c1, c2]) =>
+            blocks.push({ kind: 'condition', label: `${c1} vs ${c2}`, videoPairs: product2(grp[c1] || [], grp[c2] || []), shufWithin: true }));
+    } else {
+        const manualCond = boolVal('manual_condition');
+        const manualVid = boolVal('manual_video');
+        if (manualCond && manualVid) return { error: 'manual_condition and manual_video cannot both be on — the experiment will raise an error.' };
+        if (manualVid) {
+            unit = 'video pair';
+            const vps = collectVideoPairs();
+            if (vps.length === 0) return { empty: true, msg: 'No manual video pairs defined yet (build them in Video & Condition Handling).' };
+            orderShuffled = boolVal('shuffle_videos');
+            vps.forEach(([v1, v2]) => blocks.push({ kind: 'video', label: `${v1}  vs  ${v2}`, videoPairs: [[v1, v2]], shufWithin: false }));
+        } else if (manualCond) {
+            const cps = collectCondPairs();
+            if (cps.length === 0) return { empty: true, msg: 'No manual condition pairs defined yet (build them in Video & Condition Handling).' };
+            orderShuffled = boolVal('shuffle_conditions');
+            cps.forEach(([c1, c2]) => blocks.push({ kind: 'condition', label: `${c1} vs ${c2}`, videoPairs: product2(videosByCondition[c1] || [], videosByCondition[c2] || []), shufWithin: true }));
+        } else {
+            const conds = Object.keys(videosByCondition).sort();
+            const srcFolder = boolVal('image_mode') ? 'image files in Resources/Images/' : 'video files in Resources/Videos/';
+            if (conds.length < 2) return { empty: true, msg: `Need at least two conditions (${srcFolder}) to form a pair.` };
+            orderShuffled = true;
+            combos2(conds).forEach(([c1, c2]) => blocks.push({ kind: 'condition', label: `${c1} vs ${c2}`, videoPairs: product2(videosByCondition[c1] || [], videosByCondition[c2] || []), shufWithin: true }));
+        }
+    }
+
+    // Pauses fall between condition blocks at equal chunk boundaries.
+    // Practice never has pauses (Script.py applies them only in the main run),
+    // so skip the split/error entirely in practice mode.
+    const pauseAfter = new Set();
+    let error = null;
+    if (mode !== 'practice' && pause && blocks.length > 0) {
+        const chunks = pauseNum + 1;
+        if (blocks.length % chunks !== 0) {
+            error = `${blocks.length} ${unit}${blocks.length === 1 ? '' : 's'} cannot be split into ${chunks} equal blocks for ${pauseNum} pause${pauseNum === 1 ? '' : 's'} — the experiment will raise an error.`;
+        } else {
+            const chunkSize = blocks.length / chunks;
+            for (let i = 1; i < chunks; i++) pauseAfter.add(chunkSize * i - 1);
+        }
+    }
+    return { blocks, orderShuffled, pauseAfter, error, unit };
+}
+
+function renderOrderHTML(order) {
+    if (order.empty) return `<div class="flow-note">${order.msg}</div>`;
+    if (order.error && !order.blocks) return `<div class="flow-note bad">${order.error}</div>`;
+
+    const blockCap = 12, vidCap = 6;
+    let html = '';
+    if (order.error) html += `<div class="flow-note bad">${order.error}</div>`;
+    html += `<div class="ord-head">Play order &mdash; ` +
+        (order.orderShuffled ? '<span class="flow-badge shuffle">randomized at runtime</span>'
+                             : '<span class="flow-badge fixed">fixed order</span>') + '</div>';
+    html += '<ol class="flow-order">';
+    order.blocks.slice(0, blockCap).forEach((b, i) => {
+        html += `<li class="ord-block"><span class="ord-cond">${i + 1}. ${b.label}</span>`;
+        if (b.kind === 'condition') {
+            const vps = b.videoPairs || [];
+            html += `<div class="ord-meta">${vps.length} video pair${vps.length === 1 ? '' : 's'}${b.shufWithin ? ' \u2022 shuffled' : ''}</div>`;
+            if (vps.length) {
+                html += '<ul class="ord-vids">';
+                vps.slice(0, vidCap).forEach(vp => html += `<li>${vp[0]} &nbsp;vs&nbsp; ${vp[1]}</li>`);
+                if (vps.length > vidCap) html += `<li>\u2026 +${vps.length - vidCap} more</li>`;
+                html += '</ul>';
+            }
+        }
+        html += '</li>';
+        if (order.pauseAfter && order.pauseAfter.has(i)) html += `<li class="ord-pause">\u23f8 Pause</li>`;
+    });
+    html += '</ol>';
+    if (order.blocks.length > blockCap)
+        html += `<div class="ord-meta">\u2026 +${order.blocks.length - blockCap} more ${order.unit}s</div>`;
+    return html;
+}
+
+function miniTimelineHTML(mode) {
+    const data = computeTimeline(mode);
+    if (data.empty) return '';
+    return `<div class="flow-mini">${buildTimelineSVG(data.opts, data.hasError)}` +
+        `<div class="flow-mini-cap">Average ${mode} video &mdash; probe &amp; switch schedule</div></div>`;
+}
+
+// ============================================================
+//  Experiment flow overview
+// ============================================================
+function flowBadge(text, cls) { return { text, cls }; }
+
+function computeFlow() {
+    const practice  = boolVal('practice');
+    const demo      = boolVal('demo');
+    const sessions  = boolVal('sessions');
+    const idMode    = (document.getElementById('id_validation') || {}).value || 'none';
+    const adjust    = boolVal('adjust_to_participant_capabilities');
+    const manualCond= boolVal('manual_condition');
+    const manualVid = boolVal('manual_video');
+    const shufCond  = boolVal('shuffle_conditions');
+    const shufVid   = boolVal('shuffle_videos');
+    const pause     = boolVal('pause');
+    const feedback  = boolVal('feedback');
+    const flash     = boolVal('flash_feedback');
+    const antiSide  = boolVal('anti_sidedness');
+    const modif     = boolVal('modification');
+    const imageMode = boolVal('image_mode');
+    const audio     = boolVal('audio');
+    const numProbes = Math.round(numVal('num_probes'));
+    const pracProbes= Math.round(numVal('practice_probes'));
+    const pauseNum  = Math.round(numVal('pause_number'));
+
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const steps = [];
+
+    // 1. Participant ID
+    const idLabels = { numeric: 'numbers only', alphabetic: 'letters only', alphanumeric: 'letters & numbers' };
+    const idActive = idMode && idMode !== 'none' && idMode !== 'off';
+    const idBadges = [flowBadge(idActive ? ('ID: ' + (idLabels[idMode] || idMode)) : 'ID optional', idActive ? 'info' : 'fixed')];
+    if (sessions) idBadges.push(flowBadge('session selection', 'info'));
+    steps.push({
+        title: 'Participant ID',
+        detail: idActive ? ('A participant ID (' + (idLabels[idMode] || idMode) + ') must be entered before the task can start.')
+                         : 'The ID box may be left empty.',
+        badges: idBadges,
+    });
+
+    // Demo only runs inside the practice phase; flag it if practice is off.
+    if (demo && !practice) {
+        steps.push({ sub: true, title: 'Demo \u2014 will not run',
+            detail: 'Demo is enabled, but the demo only plays as part of the practice phase, which is currently off. Turn on Practice to include the keypad-mapping demo.',
+            badges: [flowBadge('needs practice', 'conflict')], bad: true });
+    }
+
+    // 2. Practice phase
+    if (practice) {
+        if (demo) {
+            steps.push({ sub: true, title: 'Demo \u2014 keypad mapping (untimed)',
+                detail: 'The participant learns which number-pad key matches each 3\u00d73 probe, with no time pressure.',
+                badges: [flowBadge('probes shuffled', 'shuffle')] });
+            steps.push({ sub: true, title: 'Demo \u2014 timed probes',
+                detail: 'The same mapping is rehearsed at the real, brief probe display time.',
+                badges: [flowBadge('probes shuffled', 'shuffle')] });
+        }
+        const pBadges = [flowBadge(plural(pracProbes, 'probe') + '/video', 'info')];
+        if (adjust) pBadges.push(flowBadge('adaptive difficulty', 'info'));
+        steps.push({ title: 'Practice videos',
+            detail: 'Runs the clips in Resources/Practice/ to rehearse the full task.'
+                + (adjust ? ' Probe time and brightness adapt to performance across rounds.' : ''),
+            badges: pBadges,
+            extra: renderOrderHTML(computeTrialOrder('practice')) + miniTimelineHTML('practice') });
+        steps.push({ title: 'Main experiment intro',
+            detail: 'A screen tells the participant the real experiment is about to begin.', badges: [] });
+    }
+
+    // 3. Main trials (ordering depends on mode)
+    let detail, badges = [], bad = false;
+    if (manualCond && manualVid) {
+        bad = true;
+        detail = 'Invalid: manual_condition and manual_video cannot both be on \u2014 the experiment will raise an error.';
+        badges = [flowBadge('configuration conflict', 'conflict')];
+    } else if (manualVid) {
+        detail = 'Plays the manual video pairs you defined below, each as one trial.';
+        badges = [shufVid ? flowBadge('pair order shuffled', 'shuffle') : flowBadge('fixed pair order', 'fixed')];
+    } else if (manualCond) {
+        detail = 'Compares each video of condition 1 against each video of condition 2, for your manual pairs.';
+        badges = [
+            shufCond ? flowBadge('condition order shuffled', 'shuffle') : flowBadge('fixed condition order', 'fixed'),
+            flowBadge('videos within pair shuffled', 'shuffle'),
+        ];
+    } else {
+        detail = 'Auto-generates every condition combination from the video filenames.';
+        badges = [
+            flowBadge('condition order shuffled', 'shuffle'),
+            flowBadge('videos within condition shuffled', 'shuffle'),
+        ];
+    }
+    steps.push({ title: 'Main experiment trials', detail, badges, bad,
+        extra: bad ? '' : renderOrderHTML(computeTrialOrder('experiment')) });
+
+    // 3b. Per video pair
+    const trialBadges = [flowBadge(plural(numProbes, 'probe') + '/video', 'info')];
+    if (imageMode) trialBadges.push(flowBadge('image mode', 'info'));
+    if (audio)     trialBadges.push(flowBadge('audio', 'info'));
+    if (flash)     trialBadges.push(flowBadge('flash feedback', 'info'));
+    if (modif)     trialBadges.push(flowBadge('modification grid', 'info'));
+    if (antiSide)  trialBadges.push(flowBadge('sidedness warning', 'info'));
+    steps.push({ sub: true, title: 'Each video pair',
+        detail: 'Two videos play side by side; probes appear at random allowed times and the participant responds on the number pad.'
+            + (modif ? ' Probes in the modification conditions are replaced by a blank grid.' : ''),
+        badges: trialBadges,
+        extra: miniTimelineHTML('experiment') });
+
+    if (feedback) steps.push({ sub: true, title: 'Feedback after each pair',
+        detail: 'An accuracy screen (e.g. "Accuracy: 80%") is shown for about 2 s.', badges: [] });
+
+    if (pause) steps.push({ sub: true, title: 'Block pauses',
+        detail: plural(pauseNum, 'rest break') + ' inserted between condition blocks.',
+        badges: [flowBadge(plural(pauseNum, 'pause'), 'pause')] });
+
+    // 4. End
+    steps.push({ title: 'End screen', detail: 'A closing message is shown and the session data is saved.', badges: [] });
+
+    return steps;
+}
+
+function renderFlow() {
+    const list = document.getElementById('flowList');
+    if (!list) return;
+    let main = 0;
+    list.innerHTML = computeFlow().map(s => {
+        if (!s.sub) main++;
+        const num = s.sub ? '&bull;' : main;
+        const badges = (s.badges || []).map(b => `<span class="flow-badge ${b.cls}">${b.text}</span>`).join('');
+        return `<div class="flow-step${s.sub ? ' sub' : ''}${s.bad ? ' bad' : ''}">
+            <div class="flow-num">${num}</div>
+            <div class="flow-body">
+                <div class="flow-title">${s.title}</div>
+                <div class="flow-detail">${s.detail}</div>
+                ${badges ? `<div class="flow-badges">${badges}</div>` : ''}
+                ${s.extra ? `<div class="flow-extra">${s.extra}</div>` : ''}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// Practice supports exactly ONE condition comparison, so the Practice folder may
+// contain only two stimuli of the active type (two images in image mode, two
+// videos otherwise). Warn when that is not the case.
+function updatePracticeWarning() {
+    const el = document.getElementById('practiceWarning');
+    if (!el) return;
+    if (!boolVal('practice')) { el.style.display = 'none'; return; }
+
+    const imgMode = boolVal('image_mode');
+    const files = imgMode ? practiceImages : Object.keys(videoPracticeDurations);
+    const kind = imgMode ? 'images' : 'videos';
+    const folder = 'Resources/Practice/';
+    const conds = {};
+    files.forEach(f => { conds[deriveCondition(f)] = true; });
+    const nConds = Object.keys(conds).length;
+
+    let msg = '';
+    if (files.length === 0) {
+        msg = `No ${kind} found in ${folder}. Practice needs exactly two ${kind} `
+            + `(one per condition) to form its single comparison.`;
+    } else if (files.length > 2 || nConds > 2) {
+        msg = `Practice can only run one condition comparison, but ${folder} contains `
+            + `${files.length} ${kind} (${nConds} condition${nConds === 1 ? '' : 's'}). `
+            + `Keep only two ${kind} there — one for each of the two conditions being compared.`;
+    } else if (files.length === 2 && nConds < 2) {
+        msg = `The two practice ${kind} in ${folder} share one condition, so no comparison can be `
+            + `formed. Use two ${kind} with different condition names (the letters before the first digit).`;
+    }
+
+    if (msg) { el.textContent = msg; el.style.display = ''; }
+    else { el.style.display = 'none'; }
+}
+
+function updateAll() { refreshStimulusData(); updateRecommendations(); updateTimeline(); updatePracticeWarning(); renderFlow(); }
+
+// ============================================================
+//  Modification Conditions (click-to-toggle tags)
+// ============================================================
+function renderModConditions() {
+    const pool = document.getElementById('modCondPool');
+    pool.innerHTML = '';
+    conditions.forEach(c => {
+        const tag = document.createElement('span');
+        tag.className = 'tag-item ' + (currentModConditions.includes(c) ? 'active' : 'inactive');
+        tag.textContent = c;
+        tag.onclick = () => {
+            const idx = currentModConditions.indexOf(c);
+            if (idx >= 0) currentModConditions.splice(idx, 1);
+            else currentModConditions.push(c);
+            renderModConditions();
+        };
+        pool.appendChild(tag);
+    });
+}
+
+// ============================================================
+//  Generic drag helpers
+// ============================================================
+let dragData = null;
+
+function createDraggable(text, type, removable) {
+    const el = document.createElement('span');
+    el.className = 'dd-item ' + type;
+    el.textContent = text;
+    el.draggable = true;
+    el.dataset.value = text;
+    el.dataset.type = type;
+    el.addEventListener('dragstart', e => {
+        dragData = { value: text, type: type, sourceEl: el };
+        e.dataTransfer.effectAllowed = 'copyMove';
+        e.dataTransfer.setData('text/plain', text);
+    });
+    if (removable) {
+        const rm = document.createElement('span');
+        rm.className = 'remove';
+        rm.innerHTML = '&times;';
+        rm.onclick = (e) => {
+            e.stopPropagation();
+            el.remove();
+            if (typeof updateAll === 'function') updateAll();
+        };
+        el.appendChild(rm);
+    }
+    return el;
+}
+
+function makeDropSlot(slot) {
+    slot.addEventListener('dragover', e => {
+        e.preventDefault();
+        slot.classList.add('drag-over');
+    });
+    slot.addEventListener('dragleave', () => {
+        slot.classList.remove('drag-over');
+    });
+    slot.addEventListener('drop', e => {
+        e.preventDefault();
+        slot.classList.remove('drag-over');
+        if (!dragData) return;
+        // Only allow one item per slot
+        const existing = slot.querySelectorAll('.dd-item');
+        existing.forEach(el => el.remove());
+        slot.appendChild(createDraggable(dragData.value, dragData.type, true));
+        dragData = null;
+        if (typeof updateAll === 'function') updateAll();
+    });
+}
+
+// ============================================================
+//  Condition Pairs
+// ============================================================
+let condPairCount = 0;
+
+function addCondPair(left, right) {
+    condPairCount++;
+    const list = document.getElementById('condPairList');
+    const row = document.createElement('div');
+    row.className = 'pair-row';
+    row.innerHTML = `
+        <span class="pair-num">${condPairCount}</span>
+        <div class="pair-slot" data-side="left"></div>
+        <span class="pair-vs">vs</span>
+        <div class="pair-slot" data-side="right"></div>
+        <span class="pair-delete" title="Remove pair">&times;</span>
+    `;
+    list.appendChild(row);
+
+    const slots = row.querySelectorAll('.pair-slot');
+    slots.forEach(s => makeDropSlot(s));
+
+    row.querySelector('.pair-delete').onclick = () => {
+        row.remove();
+        renumberPairs('condPairList');
+        if (typeof updateAll === 'function') updateAll();
+    };
+
+    // Pre-fill if values provided
+    if (left) slots[0].appendChild(createDraggable(left, 'condition', true));
+    if (right) slots[1].appendChild(createDraggable(right, 'condition', true));
+}
+
+function renumberPairs(listId) {
+    const rows = document.querySelectorAll('#' + listId + ' .pair-row');
+    rows.forEach((r, i) => r.querySelector('.pair-num').textContent = i + 1);
+}
+
+function renderCondPool() {
+    const pool = document.getElementById('condPool');
+    pool.innerHTML = '';
+    conditions.forEach(c => {
+        pool.appendChild(createDraggable(c, 'condition', false));
+    });
+}
+
+function collectCondPairs() {
+    const rows = document.querySelectorAll('#condPairList .pair-row');
+    const pairs = [];
+    rows.forEach(r => {
+        const slots = r.querySelectorAll('.pair-slot');
+        const left = slots[0].querySelector('.dd-item');
+        const right = slots[1].querySelector('.dd-item');
+        if (left && right) {
+            pairs.push([left.dataset.value, right.dataset.value]);
+        }
+    });
+    return pairs;
+}
+
+// ============================================================
+//  Video Pairs
+// ============================================================
+let videoPairCount = 0;
+
+function addVideoPair(left, right) {
+    videoPairCount++;
+    const list = document.getElementById('videoPairList');
+    const row = document.createElement('div');
+    row.className = 'pair-row';
+    row.innerHTML = `
+        <span class="pair-num">${videoPairCount}</span>
+        <div class="pair-slot" data-side="left"></div>
+        <span class="pair-vs">vs</span>
+        <div class="pair-slot" data-side="right"></div>
+        <span class="pair-delete" title="Remove pair">&times;</span>
+    `;
+    list.appendChild(row);
+
+    const slots = row.querySelectorAll('.pair-slot');
+    slots.forEach(s => makeDropSlot(s));
+
+    row.querySelector('.pair-delete').onclick = () => {
+        row.remove();
+        renumberPairs('videoPairList');
+        if (typeof updateAll === 'function') updateAll();
+    };
+
+    if (left) slots[0].appendChild(createDraggable(left, 'video', true));
+    if (right) slots[1].appendChild(createDraggable(right, 'video', true));
+}
+
+function renderVideoPool() {
+    const pool = document.getElementById('videoPool');
+    pool.innerHTML = '';
+    allVideos.forEach(v => {
+        pool.appendChild(createDraggable(v, 'video', false));
+    });
+}
+
+function collectVideoPairs() {
+    const rows = document.querySelectorAll('#videoPairList .pair-row');
+    const pairs = [];
+    rows.forEach(r => {
+        const slots = r.querySelectorAll('.pair-slot');
+        const left = slots[0].querySelector('.dd-item');
+        const right = slots[1].querySelector('.dd-item');
+        if (left && right) {
+            pairs.push([left.dataset.value, right.dataset.value]);
+        }
+    });
+    return pairs;
+}
+
+// ============================================================
+//  Init & form submit
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    // Pick the stimulus source (videos vs images) before rendering the pools.
+    refreshStimulusData();
+    // Render pools
+    renderCondPool();
+    renderVideoPool();
+    renderModConditions();
+
+    // Load existing condition pairs
+    if (currentCondPairs && currentCondPairs.length > 0) {
+        currentCondPairs.forEach(p => {
+            if (Array.isArray(p) && p.length === 2) addCondPair(p[0], p[1]);
+        });
+    }
+
+    // Load existing video pairs
+    if (currentVideoOrder && currentVideoOrder.length > 0) {
+        currentVideoOrder.forEach(p => {
+            if (Array.isArray(p) && p.length === 2) addVideoPair(p[0], p[1]);
+        });
+    }
+
+    // Recommendations + timeline: render now and recompute live on relevant changes
+    updateAll();
+    ['num_probes', 'practice_probes', 'start_limit', 'end_limit', 'min_gap',
+     'probe_display_time', 'key_tracking_duration', 'video_pause_duration',
+     'switch_limit', 'min_switch_gap', 'pause_number'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateAll);
+    });
+    // The flow overview reacts to every boolean toggle, so listen on all checkboxes.
+    document.querySelectorAll('#mainForm input[type="checkbox"]').forEach(el => {
+        el.addEventListener('change', updateAll);
+    });
+    // Toggling image_mode switches the condition/video pools to the Images folder.
+    const imageModeEl = document.getElementById('image_mode');
+    if (imageModeEl) {
+        imageModeEl.addEventListener('change', () => {
+            refreshStimulusData();
+            renderCondPool();
+            renderVideoPool();
+            renderModConditions();
+        });
+    }
+    // Image display duration affects per-image timing in image mode.
+    const imgDurEl = document.getElementById('image_display_duration');
+    if (imgDurEl) imgDurEl.addEventListener('input', updateAll);
+    document.querySelectorAll('.tl-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.tl-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            timelineMode = btn.dataset.mode;
+            updateTimeline();
+        });
+    });
+
+    // Click the timeline to view it full screen.
+    document.getElementById('timelinePlot').addEventListener('click', openTimelineOverlay);
+    const tlOverlay = document.getElementById('timelineOverlay');
+    document.getElementById('timelineOverlayClose').addEventListener('click', closeTimelineOverlay);
+    tlOverlay.addEventListener('click', (e) => { if (e.target === tlOverlay) closeTimelineOverlay(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTimelineOverlay(); });
+
+    // Segmented button groups (e.g. id_validation): reflect the hidden input's value
+    // and write the chosen option back to it on click.
+    document.querySelectorAll('.btn-group').forEach(group => {
+        const target = document.getElementById(group.dataset.target);
+        const buttons = group.querySelectorAll('.seg-btn');
+        const setActive = (val) => buttons.forEach(b => b.classList.toggle('active', b.dataset.value === val));
+        if (target) setActive(target.value);
+        buttons.forEach(btn => btn.addEventListener('click', () => {
+            if (target) target.value = btn.dataset.value;
+            setActive(btn.dataset.value);
+            updateAll();
+        }));
+    });
+
+    // Serialize drag-and-drop data into the hidden inputs before sending.
+    function syncDragDropInputs() {
+        document.getElementById('h_condition_pairs').value = JSON.stringify(collectCondPairs());
+        document.getElementById('h_video_order').value = JSON.stringify(collectVideoPairs());
+        document.getElementById('h_mod_conditions').value = JSON.stringify(currentModConditions);
+    }
+
+    // On Save / Reset (plain form submit) keep the hidden inputs in sync.
+    document.getElementById('mainForm').addEventListener('submit', syncDragDropInputs);
+
+    // Error modal: list every problem and block running until acknowledged.
+    function showErrorModal(errors) {
+        const list = document.getElementById('errModalList');
+        list.innerHTML = '';
+        (errors && errors.length ? errors : ['Unknown error.']).forEach(msg => {
+            const li = document.createElement('li');
+            li.textContent = msg;
+            list.appendChild(li);
+        });
+        document.getElementById('errModal').classList.add('show');
+    }
+    document.getElementById('errModalOk').addEventListener('click', () => {
+        document.getElementById('errModal').classList.remove('show');
+    });
+
+    // Run: validate on the server first; only launch if there are no errors.
+    const runBtn = document.getElementById('runBtn');
+    if (runBtn) runBtn.addEventListener('click', () => {
+        syncDragDropInputs();
+        const form = document.getElementById('mainForm');
+        runBtn.disabled = true;
+        fetch('/run', {
+            method: 'POST',
+            body: new FormData(form),
+            headers: { 'X-Requested-With': 'DPTConfig' },
+        })
+            .then(r => r.json())
+            .then(res => {
+                if (res.ok) {
+                    window.location.reload();
+                } else {
+                    runBtn.disabled = false;
+                    showErrorModal(res.errors);
+                }
+            })
+            .catch(() => {
+                runBtn.disabled = false;
+                showErrorModal(['Could not reach the settings server. Is it still running?']);
+            });
+    });
+});
+</script>
+
+</body>
+</html>
