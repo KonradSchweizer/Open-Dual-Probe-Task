@@ -1,0 +1,3 @@
+# Place experiment images here for image mode (image_mode = True).
+# Condition names are derived from filenames (letters before the first digit),
+# e.g. Spider1.png and Butterfly1.png.
